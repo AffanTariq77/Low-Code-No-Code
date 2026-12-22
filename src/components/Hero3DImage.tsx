@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+import { Component, type ReactNode, useRef, useEffect } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
 import { useState } from "react";
@@ -61,6 +61,18 @@ function FloatingImage({ textureUrl }: { textureUrl: string }) {
   );
 }
 
+// Without WebGL (old devices, some locked-down machines) the Canvas throws and would
+// blank the whole page; show the same image, static, instead
+class WebGLFallback extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
 export default function Hero3DImage() {
   const [isTouchDevice, setIsTouchDevice] = useState(false);
 
@@ -73,6 +85,7 @@ export default function Hero3DImage() {
       className="w-full h-[350px] sm:h-[450px] md:h-[600px] lg:h-[720px] flex items-center justify-center bg-white"
       style={isTouchDevice ? { pointerEvents: 'none', touchAction: 'pan-y' } : {}}
     >
+      <WebGLFallback fallback={<img src={logo} alt="" className="max-h-[70%] max-w-[70%] object-contain" />}>
       <Canvas 
         camera={{ position: [0, 0, 5], fov: 40 }} 
         style={{ background: 'white', pointerEvents: isTouchDevice ? 'none' : 'auto' }}
@@ -82,6 +95,7 @@ export default function Hero3DImage() {
         <FloatingImage textureUrl= {logo} />
         {!isTouchDevice && <OrbitControls enableZoom={false} enablePan={false} />}
       </Canvas>
+      </WebGLFallback>
     </div>
   );
 }
